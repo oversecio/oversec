@@ -33,7 +33,7 @@ public class CrashHandler {
                     AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
 
                     Intent intent = CrashActivity.buildIntent(app, thread.getName(), stackTrace+"\nLOGCAT:\n"+logcat);
-                    PendingIntent pi = PendingIntent.getActivity(app, 0, intent, 0);
+                    PendingIntent pi = PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE);
 
                     //TODO: maybe write some counter value to disk and prevent an endless loop ??
 

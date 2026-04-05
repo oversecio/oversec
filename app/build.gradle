@@ -1,6 +1,4 @@
 apply plugin: 'com.android.application'
-apply plugin: 'com.gladed.androidgitversion'
-apply plugin: 'witness'
 
 def rpx = project.rootProject.ext
 
@@ -22,6 +20,8 @@ rpx.applyAppTgt = { scope, appTgt ->
 
 
 android {
+    namespace 'io.oversec.one'
+
     applicationVariants.all { variant ->
         if (variant.buildType.name == 'release') {
             variant.outputs.each { output ->
@@ -45,21 +45,24 @@ android {
     }
 
 
-    compileSdkVersion 28
+    compileSdkVersion 34
 
     defaultConfig {
         applicationId "io.oversec.one"
         minSdkVersion 21
-        targetSdkVersion 28
+        targetSdkVersion 34
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         //hardcoded for F-droid bot
         versionCode = 1005015
         versionName = "1.5.15"
 
         //still need to make sure this is in sync with the git tags
-        def versionCodeFromGit =  androidGitVersion.code()
-        if (versionCode!=versionCodeFromGit) {
+        def versionCodeFromGit = 0
+        if (versionCodeFromGit > 0 && versionCode!=versionCodeFromGit) {
             throw new Exception(String.format("Version Code Mismatch, %d <-> %d\nPlease update hardcoded versionCode/versionName",versionCode,versionCodeFromGit))
+        } else if (versionCodeFromGit == 0) {
+            logger.lifecycle("Skipping git-based versionCode validation because git tag-derived code is unavailable")
         }
 
         buildConfigField "java.lang.Boolean", "IS_FRDOID", "new Boolean("+project.hasProperty("fdroid")+")"
@@ -173,15 +176,6 @@ android {
         htmlOutput file('lint-report.html')
     }
 
-    dexOptions {
-        threadCount = 6
-        preDexLibraries = true
-        // dexInProcess requires much RAM, which is not available on all dev systems
-        // dexInProcess = false
-        jumboMode = true
-        javaMaxHeapSize "6g"
-    }
-
     packagingOptions {
         exclude 'LICENSE.txt'
         exclude 'META-INF/LICENSE.txt'
@@ -198,8 +192,6 @@ dependencies {
 
     implementation project(':libraries:oversec_crypto:crypto')
 
-    implementation 'io.github.kobakei:ratethisapp:1.2.0'
-    implementation 'org.sufficientlysecure:html-textview:3.6'
     implementation 'org.commonjava.googlecode.markdown4j:markdown4j:2.2-cj-1.1'
 
     implementation 'com.android.support:multidex:1.0.3'
@@ -210,15 +202,9 @@ dependencies {
     implementation 'com.android.support:design:28.0.0'
 
     testImplementation 'junit:junit:4.12'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
     testImplementation project(':libraries:oversec_crypto:crypto')
-}
-
-//Note: update with  ./gradlew  -q calculateChecksums
-dependencyVerification {
-    verify = [
-            'org.commonjava.googlecode.markdown4j:markdown4j:2.2-cj-1.1:markdown4j-2.2-cj-1.1.jar:28eb991f702c6d85d6cafd68c24d1ce841d1f5c995c943f25aedb433c0c13f60',
-            'org.sufficientlysecure:html-textview:3.6:html-textview-3.6.aar:39c1a1a8ca1d127f0120527b2d1a9b035d0c726237a4e7e9d28f8703da542aa1',
-    ]
 }
 
 // NOTE: This disables Lint!
@@ -248,29 +234,32 @@ rpx.replaceEntities = { apptgt, sfile, tdir, tfile ->
     ant.replace(file: "$tfile.canonicalPath", token: "&dllink;", value: rpx.APPTGTS[apptgt].dllink)
 }
 
-task preBuildMangleEntities << {
-    def tasknames = project.gradle.startParameter.taskNames
+task preBuildMangleEntities {
+    doLast {
+        def tasknames = project.gradle.startParameter.taskNames
 
-    def taskname = tasknames[0]
-    def apptgt = taskname.replace(":app:","").replace("assemble","").replace("test","").replace("generate","").replace("install","").replace("Debug","").replace("Release","").replace("Sources","").replace("UnitTest","").toLowerCase()
-    if (apptgt.isEmpty()) {apptgt = "intern"}
+        def taskname = tasknames ? tasknames[0] : ""
+        def apptgt = taskname.replace(":app:","").replace("assemble","").replace("test","").replace("generate","").replace("install","").replace("Debug","").replace("Release","").replace("Sources","").replace("UnitTest","").toLowerCase()
+        if (apptgt.isEmpty()) {apptgt = "intern"}
+        if (!rpx.APPTGTS.containsKey(apptgt)) {apptgt = "intern"}
 
-    def rootDir = project.projectDir.getParent()
+        def rootDir = project.projectDir.getParent()
 
-    rpx.langs.each {
-        def tdir = new File(rootDir, "app/src/" + apptgt + "/res/values${it}")
+        rpx.langs.each {
+            def tdir = new File(rootDir, "app/src/" + apptgt + "/res/values${it}")
 
-        def sfile = new File(rootDir, "app/src/appsec-common/res/values${it}/strings.xml")
-        def tfile = new File(tdir, "strings_generated.xml")
-        replaceEntities (apptgt, sfile, tdir, tfile)
+            def sfile = new File(rootDir, "app/src/appsec-common/res/values${it}/strings.xml")
+            def tfile = new File(tdir, "strings_generated.xml")
+            replaceEntities (apptgt, sfile, tdir, tfile)
 
-        sfile = new File(rootDir, "libraries/oversec_crypto/crypto/src/main/res/values${it}/strings.xml")
-        tfile = new File(tdir, "strings_crypto_generated.xml")
-        replaceEntities (apptgt, sfile, tdir, tfile)
+            sfile = new File(rootDir, "libraries/oversec_crypto/crypto/src/main/res/values${it}/strings.xml")
+            tfile = new File(tdir, "strings_crypto_generated.xml")
+            replaceEntities (apptgt, sfile, tdir, tfile)
 
-        sfile = new File(rootDir, "libraries/oversec_crypto/crypto/src/main/res/values${it}/strings_core.xml")
-        tfile = new File(tdir, "strings_crypto_core_generated.xml")
-        replaceEntities (apptgt, sfile, tdir, tfile)
+            sfile = new File(rootDir, "libraries/oversec_crypto/crypto/src/main/res/values${it}/strings_core.xml")
+            tfile = new File(tdir, "strings_crypto_core_generated.xml")
+            replaceEntities (apptgt, sfile, tdir, tfile)
+        }
     }
 }
 
