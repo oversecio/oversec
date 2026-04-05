@@ -2,6 +2,8 @@ package io.oversec.one;
 
 import android.app.IntentService;
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -29,6 +31,8 @@ public class OversecIntentService extends IntentService {
     private static final String ACTION_INFO_OFF = "ACTION_INFO_OFF";
 
     private static final String EXTRA_PACKAGE_NAME = "EXTRA_PACKAGE_NAME";
+    private static final String CHANNEL_OVERLAY = "oversec_overlay";
+    private static final String CHANNEL_ACS = "oversec_accessibility";
 
     public OversecIntentService() {
         super("oversec_intent_service");
@@ -77,42 +81,44 @@ public class OversecIntentService extends IntentService {
 
     public static Notification buildNotification(Context ctx, String packagename, boolean decryptOverlayIsShowing, boolean infoMode, boolean temporaryHidden) {
 
+        ensureNotificationChannel(ctx, CHANNEL_OVERLAY, ctx.getString(R.string.app_name));
+
         Intent mainIntent = new Intent(ctx, OversecIntentService.class);
         mainIntent.setAction(temporaryHidden ? ACTION_TEMP_SHOW : ACTION_SHOW_CONFIG);
         mainIntent.putExtra(EXTRA_PACKAGE_NAME, packagename);
 
         PendingIntent pendingMainIntent = PendingIntent.getService(ctx, 0,
-                mainIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+            mainIntent, pendingIntentFlags());
 
         Intent tempHideIntent = new Intent(ctx, OversecIntentService.class);
         tempHideIntent.setAction(ACTION_TEMP_HIDE);
         tempHideIntent.putExtra(EXTRA_PACKAGE_NAME, packagename);
         PendingIntent pendingTempHideIntent = PendingIntent.getService(ctx, 0,
-                tempHideIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+            tempHideIntent, pendingIntentFlags());
 
         Intent tempShowIntent = new Intent(ctx, OversecIntentService.class);
         tempShowIntent.setAction(ACTION_TEMP_SHOW);
         tempShowIntent.putExtra(EXTRA_PACKAGE_NAME, packagename);
         PendingIntent pendingTempShowIntent = PendingIntent.getService(ctx, 0,
-                tempShowIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+            tempShowIntent, pendingIntentFlags());
 
         Intent infoOnIntent = new Intent(ctx, OversecIntentService.class);
         infoOnIntent.setAction(ACTION_INFO_ON);
         PendingIntent pendingInfoOnIntent = PendingIntent.getService(ctx, 0,
-                infoOnIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+            infoOnIntent, pendingIntentFlags());
 
         Intent infoOffIntent = new Intent(ctx, OversecIntentService.class);
         infoOffIntent.setAction(ACTION_INFO_OFF);
         PendingIntent pendingInfoOffIntent = PendingIntent.getService(ctx, 0,
-                infoOffIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+            infoOffIntent, pendingIntentFlags());
 
         Intent stopIntent = new Intent(ctx, OversecIntentService.class);
         stopIntent.setAction(ACTION_STOPBOSS);
         PendingIntent pendingStopIntent = PendingIntent.getService(ctx, 0,
-                stopIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+            stopIntent, pendingIntentFlags());
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(
-                ctx)
+            ctx, CHANNEL_OVERLAY)
                 .setSmallIcon(R.drawable.ic_shutup_black_24dp)
                 //  .setLargeIcon(largeIcon)
                 .setColor(ContextCompat.getColor(ctx, io.oversec.one.crypto.R.color.colorPrimary))
@@ -151,13 +157,15 @@ public class OversecIntentService extends IntentService {
     }
 
     public static Notification buildAcsNotRunningNotification(Context ctx) {
+        ensureNotificationChannel(ctx, CHANNEL_ACS, ctx.getString(R.string.notification_acsnotrunning_title));
+
         Intent mainIntent = new Intent(ctx, OversecIntentService.class);
         mainIntent.setAction(ACTION_SHOW_ACCESSIBILITY_SETTINGS);
         PendingIntent pendingMainIntent = PendingIntent.getService(ctx, 0,
-                mainIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+            mainIntent, pendingIntentFlags());
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(
-                ctx)
+            ctx, CHANNEL_ACS)
                 .setSmallIcon(R.drawable.ic_info_black_24dp)
                 // .setLargeIcon(largeIcon)
                 .setColor(ContextCompat.getColor(ctx, io.oversec.one.crypto.R.color.colorPrimary))
@@ -169,5 +177,19 @@ public class OversecIntentService extends IntentService {
             n.visibility = Notification.VISIBILITY_SECRET;
         }
         return n;
+    }
+
+    private static int pendingIntentFlags() {
+        return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+    }
+
+    private static void ensureNotificationChannel(Context ctx, String channelId, String channelName) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(channelId) == null) {
+                NotificationChannel channel = new NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_LOW);
+                nm.createNotificationChannel(channel);
+            }
+        }
     }
 }

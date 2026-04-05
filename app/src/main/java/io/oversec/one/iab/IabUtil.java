@@ -8,6 +8,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.support.annotation.NonNull;
@@ -389,7 +390,11 @@ public class IabUtil extends BroadcastReceiver implements IabHelper.OnIabSetupFi
         } else {
             IntentFilter promoFilter =
                     new IntentFilter("com.android.vending.billing.PURCHASES_UPDATED");
-            mCtx.registerReceiver(this, promoFilter);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                mCtx.registerReceiver(this, promoFilter, Context.RECEIVER_EXPORTED);
+            } else {
+                mCtx.registerReceiver(this, promoFilter);
+            }
 
             processPendingAsyncRequests();
         }

@@ -51,6 +51,7 @@ android {
         applicationId "io.oversec.one"
         minSdkVersion 21
         targetSdkVersion 34
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         //hardcoded for F-droid bot
         versionCode = 1005015
@@ -201,6 +202,8 @@ dependencies {
     implementation 'com.android.support:design:28.0.0'
 
     testImplementation 'junit:junit:4.12'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test:runner:1.5.2'
     testImplementation project(':libraries:oversec_crypto:crypto')
 }
 
