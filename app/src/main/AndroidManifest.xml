@@ -33,6 +33,7 @@
         </activity>
         <activity-alias
                 android:name=".MainActivityLauncher"
+                android:exported="true"
                 android:targetActivity=".ui.MainActivity"
         >
                 <intent-filter>
@@ -83,6 +84,7 @@
                 android:taskAffinity="io.oversec.one.dialog"/>
         <service
                 android:name=".acs.OversecAccessibilityService_1"
+                android:exported="true"
                 android:label="@string/acs_label"
                 android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -136,6 +138,7 @@
                 android:enabled="@bool/feature_images"
                 android:name=".ui.ImageEncryptActivity"
                 android:excludeFromRecents="true"
+                android:exported="true"
                 android:label="@string/action_encrypt_image"
                 android:launchMode="singleInstance"
                 android:taskAffinity="io.oversec.one.ImageEncrypt"
@@ -161,6 +164,7 @@
                 android:enabled="@bool/feature_images"
                 android:name=".ui.ImageDecryptActivity"
                 android:excludeFromRecents="true"
+                android:exported="true"
                 android:label="@string/action_decrypt_image"
                >
             <intent-filter tools:ignore="AppLinkUrlError,GoogleAppIndexingWarning">
