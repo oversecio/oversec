@@ -247,22 +247,23 @@ public class Core extends CoreContract implements Handler.Callback {
         return mObservableCore;
     }
 
-    public void setOversecAccessibilityService(OversecAccessibilityService oversecAccessibilityService) {
-
-        if (oversecAccessibilityService != mOversecAccessibilityService) {
-            mObservableCore.setChanged();
-        }
-
+public void setOversecAccessibilityService(OversecAccessibilityService oversecAccessibilityService) {
+    if (oversecAccessibilityService != mOversecAccessibilityService) {
+        mObservableCore.setChanged();
+    }
+    
+    synchronized (this) {
         if (oversecAccessibilityService != null) {
             mNm.cancel(NOTIFICATION_ID_ACCESSIBILITY_NOT_RUNNING);
         } else {
             Notification aNotification = OversecIntentService.buildAcsNotRunningNotification(mCtx);
             mNm.notify(NOTIFICATION_ID_ACCESSIBILITY_NOT_RUNNING, aNotification);
         }
-
-        mOversecAccessibilityService = oversecAccessibilityService;
-        mObservableCore.notifyObservers();
     }
+    
+    mOversecAccessibilityService = oversecAccessibilityService;
+    mObservableCore.notifyObservers();
+}
 
     public boolean isAccessibilityServiceRunning() {
         return mOversecAccessibilityService != null;
